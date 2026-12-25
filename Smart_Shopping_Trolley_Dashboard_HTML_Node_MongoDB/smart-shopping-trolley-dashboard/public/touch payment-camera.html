@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartCart — Payment Camera Verification</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .verify-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 26px 20px 40px;
+    }
+
+    .verify-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .verify-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .camera-stage {
+      position: relative;
+      background: #0b1210;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 4 / 3;
+      display: grid;
+      place-items: center;
+    }
+
+    .camera-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .camera-frame-guide {
+      position: absolute;
+      inset: 14%;
+      border: 2px dashed rgba(52, 211, 153, 0.7);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    .camera-guide-label {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 18, 16, 0.78);
+      color: #e2ece8;
+      font-size: 11.5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .camera-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .bill-compare-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .bill-stat {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .bill-stat span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .bill-stat strong {
+      font-size: 20px;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .snapshot-box {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      min-height: 190px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      margin-bottom: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .snapshot-box img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .snapshot-placeholder {
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 18px;
+    }
+
+    .verify-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .verify-actions .btn-primary {
+      flex: 1;
+    }
+
+    @media (max-width: 860px) {
+      .verify-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="verify-shell">
+    <header class="verify-topbar">
+      <div>
+        <div class="eyebrow">SMARTCART &middot; PAYMENT VERIFICATION CAMERA</div>
+        <h1>Verify Customer GPay Payment</h1>
+        <p class="subtitle">Capture the customer's GPay payment confirmation screen and compare it against the trolley bill.</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill" id="verifyCartPill">CART-001</span>
+        <a href="index.html" class="btn btn-ghost btn-sm">&larr; Back to Dashboard</a>
+      </div>
+    </header>
+
+    <div class="verify-grid">
+      <!-- Left: Camera Feed -->
+      <article class="card">
+        <div class="card-head compact">
+          <div>
+            <h2>Live Verification Camera</h2>
+            <p class="muted">Point camera at customer's GPay payment screen or upload a screenshot</p>
+          </div>
+          <span class="status-badge warn" id="cameraStatusBadge">Starting camera</span>
+        </div>
+
+        <div class="camera-stage">
+          <video id="camera" autoplay playsinline muted></video>
+          <div class="camera-frame-guide" aria-hidden="true"></div>
+          <div class="camera-guide-label">Align GPay payment screen inside frame</div>
+        </div>
+
+        <canvas id="captureCanvas" hidden></canvas>
+
+        <div class="camera-controls">
+          <button type="button" class="btn btn-outline" id="startCameraBtn">Start / Retry Camera</button>
+          <button type="button" class="btn btn-primary" id="captureBtn">Capture GPay Pic</button>
+          <label class="btn btn-ghost" for="uploadScreenshotInput" style="margin:0;">
+            Upload Screenshot
+          </label>
+          <input id="uploadScreenshotInput" type="file" accept="image/*" capture="environment" hidden>
+        </div>
+
+        <div id="cameraNotice" class="notice info">
+          Initializing camera for payment verification&hellip;
+        </div>
+      </article>
+
+      <!-- Right: Billing Match & Capture Preview -->
+      <article class="card">
+        <div class="card-head compact">
+          <div>
+            <h2>Bill &amp; GPay Comparison</h2>
+            <p class="muted">Match captured GPay amount with expected bill</p>
+          </div>
+          <span class="status-badge warn" id="matchBadge">Pending photo</span>
+        </div>
+
+        <div class="bill-compare-box">
+          <div class="bill-stat">
+            <span>BILLING AMOUNT</span>
+            <strong id="expectedAmount">&#8377;0.00</strong>
+          </div>
+          <div class="bill-stat">
+            <span>ITEMS IN BILL</span>
+            <strong id="expectedItems">0</strong>
+          </div>
+        </div>
+
+        <label class="field-label">Customer GPay Payment Pic</label>
+        <div class="snapshot-box" id="snapshotBox">
+          <div class="snapshot-placeholder">
+            No GPay payment photo captured yet. Click <strong>Capture GPay Pic</strong> or upload a screenshot.
+          </div>
+        </div>
+
+        <label class="field-label" for="paidAmountInput">Amount Shown on Customer GPay (INR)</label>
+        <div class="currency-input">
+          <span class="currency-prefix">&#8377;</span>
+          <input id="paidAmountInput" type="number" min="0" step="0.01" placeholder="Enter amount visible on GPay">
+        </div>
+
+        <div class="verify-actions">
+          <button type="button" class="btn btn-primary" id="confirmVerifyBtn" disabled>Confirm Payment Verified</button>
+          <button type="button" class="btn btn-danger-outline" id="flagMismatchBtn">Mismatch</button>
+        </div>
+
+        <div id="verifyResultNotice" class="notice info">
+          Capture the customer's GPay screenshot and verify the paid amount matches <strong id="expectedInline">&#8377;0.00</strong>.
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    const savedTheme = localStorage.getItem("smartcart-theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
+    const $ = (id) => document.getElementById(id);
+    const formatINR = (val) =>
+      new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(Number(val || 0));
+
+    const params = new URLSearchParams(window.location.search);
+    let pendingPayment = {};
+    try {
+      pendingPayment = JSON.parse(localStorage.getItem("smartcart-pending-payment") || "{}");
+    } catch {
+      pendingPayment = {};
+    }
+
+    const expectedAmount = Number(params.get("amount") ?? pendingPayment.amount ?? 0);
+    const cartId = params.get("cartId") || pendingPayment.cartId || "CART-001";
+    const itemCount = Number(params.get("items") ?? pendingPayment.itemCount ?? 0);
+
+    $("verifyCartPill").textContent = cartId;
+    $("expectedAmount").textContent = formatINR(expectedAmount);
+    $("expectedInline").textContent = formatINR(expectedAmount);
+    $("expectedItems").textContent = String(itemCount);
+    if (expectedAmount > 0) {
+      $("paidAmountInput").value = expectedAmount.toFixed(2);
+    }
+
+    let currentStream = null;
+    let capturedDataUrl = "";
+
+    function setCameraNotice(msg, type = "info") {
+      const el = $("cameraNotice");
+      el.textContent = msg;
+      el.className = `notice ${type}`;
+    }
+
+    function setVerifyNotice(msg, type = "info") {
+      const el = $("verifyResultNotice");
+      el.textContent = msg;
+      el.className = `notice ${type}`;
+    }
+
+    function updateMatchStatus() {
+      const badge = $("matchBadge");
+      const paidVal = Number($("paidAmountInput").value);
+      const hasInput = $("paidAmountInput").value.trim() !== "" && Number.isFinite(paidVal);
+      const amountsMatch = hasInput && Math.abs(paidVal - expectedAmount) < 0.01;
+
+      if (!capturedDataUrl) {
+        badge.textContent = "Pending photo";
+        badge.className = "status-badge warn";
+        $("confirmVerifyBtn").disabled = true;
+        return;
+      }
+
+      if (!hasInput) {
+        badge.textContent = "Enter GPay amount";
+        badge.className = "status-badge warn";
+        $("confirmVerifyBtn").disabled = true;
+        return;
+      }
+
+      if (amountsMatch) {
+        badge.textContent = "Amount matches";
+        badge.className = "status-badge ok";
+        $("confirmVerifyBtn").disabled = false;
+      } else {
+        badge.textContent = "Amount mismatch";
+        badge.className = "status-badge danger";
+        $("confirmVerifyBtn").disabled = true;
+      }
+    }
+
+    async function startCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach((t) => t.stop());
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        $("cameraStatusBadge").textContent = "Camera unsupported";
+        $("cameraStatusBadge").className = "status-badge danger";
+        setCameraNotice("Camera API unavailable in this browser. Use Upload Screenshot instead.", "warning");
+        return;
+      }
+
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        }
+        currentStream = stream;
+        $("camera").srcObject = stream;
+        $("cameraStatusBadge").textContent = "Camera active";
+        $("cameraStatusBadge").className = "status-badge ok";
+        setCameraNotice("Camera ready. Hold customer's GPay payment screen in front of the lens and click Capture GPay Pic.", "success");
+      } catch (error) {
+        $("cameraStatusBadge").textContent = "Camera blocked";
+        $("cameraStatusBadge").className = "status-badge danger";
+        setCameraNotice(`Camera access failed: ${error.message}. You can also upload a screenshot.`, "error");
+      }
+    }
+
+    function showSnapshot(dataUrl) {
+      capturedDataUrl = dataUrl;
+      $("snapshotBox").innerHTML = `<img src="${dataUrl}" alt="Captured customer GPay payment">`;
+      updateMatchStatus();
+      setVerifyNotice("GPay payment photo captured. Confirm the amount matches the billing amount.", "info");
+    }
+
+    $("startCameraBtn").addEventListener("click", startCamera);
+
+    $("captureBtn").addEventListener("click", () => {
+      const video = $("camera");
+      if (!video.videoWidth || !video.videoHeight) {
+        setCameraNotice("Camera is not active yet. Click Start / Retry Camera or Upload Screenshot.", "warning");
+        return;
+      }
+      const canvas = $("captureCanvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      showSnapshot(canvas.toDataURL("image/jpeg", 0.85));
+    });
+
+    $("uploadScreenshotInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => showSnapshot(String(reader.result));
+      reader.readAsDataURL(file);
+    });
+
+    $("paidAmountInput").addEventListener("input", updateMatchStatus);
+
+    $("confirmVerifyBtn").addEventListener("click", () => {
+      const paidVal = Number($("paidAmountInput").value);
+      const record = {
+        status: "verified",
+        cartId,
+        expectedAmount,
+        paidAmount: paidVal,
+        itemCount,
+        verifiedAt: new Date().toISOString(),
+        snapshot: capturedDataUrl,
+      };
+      localStorage.setItem("smartcart-payment-verification", JSON.stringify(record));
+      window.location.href = `index.html?verified=1`;
+    });
+
+    $("flagMismatchBtn").addEventListener("click", () => {
+      const paidVal = Number($("paidAmountInput").value || 0);
+      const record = {
+        status: "mismatch",
+        cartId,
+        expectedAmount,
+        paidAmount: paidVal,
+        itemCount,
+        verifiedAt: new Date().toISOString(),
+        snapshot: capturedDataUrl,
+      };
+      localStorage.setItem("smartcart-payment-verification", JSON.stringify(record));
+      setVerifyNotice(
+        `Flagged mismatch: Expected ${formatINR(expectedAmount)}, observed ${formatINR(paidVal)}.`,
+        "error"
+      );
+      $("matchBadge").textContent = "Mismatch flagged";
+      $("matchBadge").className = "status-badge danger";
+    });
+
+    startCamera();
+  </script>
+</body>
+</html>

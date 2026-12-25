@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartCart — Enterprise Retail Trolley Console</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="20" r="1.5"></circle>
+              <circle cx="17" cy="20" r="1.5"></circle>
+              <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.5L21 7H6"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">SmartCart</div>
+            <div class="brand-sub">Retail IoT Console</div>
+          </div>
+        </div>
+
+        <div class="nav-label">WORKSPACE</div>
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-view="cart">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>Live Cart</span>
+            <span class="nav-badge" id="navCartCount">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="catalog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+              <line x1="7" y1="7" x2="7.01" y2="7"></line>
+            </svg>
+            <span>Product Menu</span>
+            <span class="nav-badge subtle" id="navCatalogCount">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="hardware">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+              <rect x="9" y="9" width="6" height="6"></rect>
+              <line x1="9" y1="1" x2="9" y2="4"></line>
+              <line x1="15" y1="1" x2="15" y2="4"></line>
+              <line x1="9" y1="20" x2="9" y2="23"></line>
+              <line x1="15" y1="20" x2="15" y2="23"></line>
+              <line x1="20" y1="9" x2="23" y2="9"></line>
+              <line x1="20" y1="14" x2="23" y2="14"></line>
+              <line x1="1" y1="9" x2="4" y2="9"></line>
+              <line x1="1" y1="14" x2="4" y2="14"></line>
+            </svg>
+            <span>ESP32 &amp; API</span>
+          </button>
+        </nav>
+
+        <div class="nav-label nav-label-spaced">QUICK ACTIONS</div>
+        <div class="sidebar-actions">
+          <button type="button" class="nav-item" id="sidebarReceiptBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 2 2 3-2 3 2 2-2 3 2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span>Digital Receipt</span>
+          </button>
+          <button type="button" class="nav-item" id="sidebarAddProductBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Add Product</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="trolley-card">
+          <div class="trolley-row">
+            <span class="status-dot" id="sidebarDot"></span>
+            <span class="trolley-id" id="cartId">CART-001</span>
+            <span class="trolley-tag" id="streamBadge">LIVE</span>
+          </div>
+          <div class="trolley-meta" id="sidebarSyncMeta">Real-time SSE telemetry</div>
+        </div>
+        <div class="stack-caption">ESP32 &middot; Node.js &middot; MongoDB</div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="eyebrow">RETAIL CHECKOUT &middot; LIVE TELEMETRY</div>
+          <h1 id="pageTitle">Shopping Dashboard</h1>
+          <p class="subtitle" id="pageSubtitle">Scan products and monitor live spending in real time.</p>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="sync-time" id="lastSync">Syncing&hellip;</div>
+          <div class="connection-pill" id="connectionPill" role="status" aria-live="polite">
+            <span class="status-dot" id="connectionDot"></span>
+            <span id="connection">Connecting&hellip;</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="receiptBtn" title="View digital receipt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 2 2 3-2 3 2 2-2 3 2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span>Receipt</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="refreshBtn" title="Sync cart now">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Sync</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon" id="themeToggle" title="Toggle dark theme" aria-label="Toggle color theme">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Quick Nav -->
+      <div class="mobile-nav" role="tablist" aria-label="Mobile Navigation">
+        <button type="button" class="mobile-tab active" data-view="cart">Live Cart</button>
+        <button type="button" class="mobile-tab" data-view="catalog">Menu</button>
+        <button type="button" class="mobile-tab" data-view="hardware">ESP32 &amp; API</button>
+      </div>
+
+      <!-- View 1: Live Cart Dashboard -->
+      <section id="view-cart" class="view-section active">
+        <!-- 4-Card KPI Strip -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">ITEMS IN CART</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="count">0</div>
+            <div class="kpi-foot" id="skuCount">0 distinct products</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">CURRENT BILL</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="total">&#8377;0.00</div>
+            <div class="kpi-foot" id="taxSub">Incl. &#8377;0.00 tax</div>
+          </article>
+
+          <article class="kpi-card" id="budgetKpiCard">
+            <div class="kpi-head">
+              <span class="kpi-label">REMAINING BUDGET</span>
+              <div class="kpi-head-actions">
+                <span class="status-badge ok" id="budgetState">Within budget</span>
+                <button type="button" class="kpi-edit-btn" id="fixRemainingTrigger" title="Fix remaining budget">Fix</button>
+              </div>
+            </div>
+            <div class="kpi-value" id="remaining">&#8377;1,000.00</div>
+            <div class="inline-remaining-editor" id="inlineRemainingEditor" hidden>
+              <div class="currency-input">
+                <span class="currency-prefix">&#8377;</span>
+                <input id="inlineRemainingInput" type="number" min="0" step="any" placeholder="Remaining &#8377;" aria-label="Target remaining budget">
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="inlineRemainingSave">Apply</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="inlineRemainingCancel">Cancel</button>
+            </div>
+            <div class="kpi-foot" id="budgetKpiFoot">0% of &#8377;1,000.00 used</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">AVG. ITEM VALUE</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="1" x2="12" y2="23"></line>
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="avgItem">&#8377;0.00</div>
+            <div class="kpi-foot" id="lastActivityHint">Awaiting first scan</div>
+          </article>
+        </div>
+
+        <!-- Two-Column Workspace -->
+        <div class="workspace-grid">
+          <!-- Left: Scanner, Cart Table & Activity -->
+          <div class="workspace-primary">
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Current Cart</h2>
+                  <p class="muted">Products added via ESP32 trolley scanner or manual entry</p>
+                </div>
+                <div class="card-head-tools">
+                  <span class="pill" id="itemsPill">0 items</span>
+                  <button type="button" class="btn btn-outline btn-sm" id="clearCartBtn" disabled>Clear Cart</button>
+                </div>
+              </div>
+
+              <!-- Pending Removal Verification Alert -->
+              <div class="removal-banner" id="removalBanner" hidden>
+                <div class="removal-info">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                  <div>
+                    <strong>Removal verification required</strong>
+                    <p id="removalBannerText">Scan barcode again to confirm removing 1 unit.</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="cancelRemovalBtn">Cancel</button>
+              </div>
+
+              <!-- Barcode Scanner Bar -->
+              <div class="scanner-box">
+                <div class="scanner-header">
+                  <div class="scanner-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                      <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                      <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                      <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                      <line x1="7" y1="8" x2="7" y2="16"></line>
+                      <line x1="11" y1="8" x2="11" y2="16"></line>
+                      <line x1="14" y1="8" x2="14" y2="16"></line>
+                      <line x1="17" y1="8" x2="17" y2="16"></line>
+                    </svg>
+                    <span>Barcode Scanner</span>
+                  </div>
+                  <span class="kbd-hint"><kbd>/</kbd> Focus &middot; <kbd>Enter</kbd> Scan</span>
+                </div>
+
+                <form id="scanForm" class="scanner-form" autocomplete="off">
+                  <input
+                    id="barcode"
+                    type="text"
+                    inputmode="numeric"
+                    placeholder="Scan or enter barcode (e.g. 890100000001)"
+                    aria-label="Product barcode"
+                  >
+                  <button type="submit" class="btn btn-primary" id="scanSubmitBtn">Add Item</button>
+                </form>
+
+                <div class="quick-scan" id="quickScanWrap">
+                  <span class="quick-scan-label">Quick demo scan:</span>
+                  <div class="quick-chips" id="quickChips"></div>
+                </div>
+              </div>
+
+              <!-- Cart Filter Bar -->
+              <div class="table-toolbar">
+                <div class="search-input-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input id="cartSearch" type="text" placeholder="Filter cart items by name or barcode&hellip;" aria-label="Filter cart items">
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="exportCsvBtn" title="Export cart items as CSV">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export CSV</span>
+                </button>
+              </div>
+
+              <!-- Cart Line Items Table -->
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>PRODUCT</th>
+                      <th>BARCODE</th>
+                      <th class="num">PRICE</th>
+                      <th class="center">QTY</th>
+                      <th class="num">AMOUNT</th>
+                      <th class="right">ACTION</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rows">
+                    <tr>
+                      <td colspan="6" class="empty-cell">
+                        <div class="empty-state">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="9" cy="21" r="1"></circle>
+                            <circle cx="20" cy="21" r="1"></circle>
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                          </svg>
+                          <strong>Your cart is empty</strong>
+                          <span>Scan a product barcode or use a quick demo item above to begin.</span>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Activity Notice -->
+              <div id="notice" class="notice info" role="status" aria-live="polite">
+                Ready to scan products.
+              </div>
+            </article>
+
+            <!-- Live Event Telemetry Feed -->
+            <article class="card activity-card">
+              <div class="card-head compact">
+                <div>
+                  <h2>Live Scan Activity</h2>
+                  <p class="muted">Real-time audit log of trolley scans, removals, and budget changes</p>
+                </div>
+                <span class="pill subtle" id="activityCountPill">0 events</span>
+              </div>
+              <ul class="activity-list" id="activityFeed">
+                <li class="activity-empty">No events recorded in this server session yet.</li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- Right: Budget, Summary & Payment -->
+          <div class="workspace-secondary">
+            <!-- Budget Card -->
+            <article class="card">
+              <div class="card-head compact">
+                <div>
+                  <h2>Shopping Budget</h2>
+                  <p class="muted">Set your real-time spending limit</p>
+                </div>
+                <span class="pill subtle" id="budgetPctPill">0%</span>
+              </div>
+
+              <label class="field-label" for="budget">Spending Limit (INR)</label>
+              <div class="input-group">
+                <div class="currency-input">
+                  <span class="currency-prefix">&#8377;</span>
+                  <input id="budget" type="number" min="0" step="any" value="1000">
+                </div>
+                <button type="button" class="btn btn-primary" id="save">Save</button>
+              </div>
+
+              <div class="preset-row" aria-label="Budget presets">
+                <button type="button" class="chip-btn" data-preset="500">&#8377;500</button>
+                <button type="button" class="chip-btn" data-preset="1000">&#8377;1,000</button>
+                <button type="button" class="chip-btn" data-preset="2500">&#8377;2,500</button>
+                <button type="button" class="chip-btn" data-preset="5000">&#8377;5,000</button>
+              </div>
+
+              <div class="remaining-fix-box">
+                <label class="field-label" for="remainingBudgetInput">Fix Remaining Budget (INR)</label>
+                <div class="input-group">
+                  <div class="currency-input">
+                    <span class="currency-prefix">&#8377;</span>
+                    <input id="remainingBudgetInput" type="number" min="0" step="any" placeholder="e.g. 500">
+                  </div>
+                  <button type="button" class="btn btn-outline" id="fixRemainingBtn">Fix</button>
+                </div>
+                <p class="helper-text">Sets total budget to current bill + your fixed remaining limit.</p>
+              </div>
+
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+                <div class="progress-fill" id="progress"></div>
+              </div>
+              <div class="budget-meta" id="budgetLabels">&#8377;0.00 spent &middot; &#8377;1,000.00 budget</div>
+            </article>
+
+            <!-- Bill Summary Card -->
+            <article class="card">
+              <div class="card-head compact">
+                <h2>Bill Summary</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="summaryReceiptBtn">View Receipt</button>
+              </div>
+
+              <div class="summary-rows">
+                <div class="summary-line">
+                  <span>Subtotal</span>
+                  <strong id="subtotal">&#8377;0.00</strong>
+                </div>
+                <div class="summary-line">
+                  <span>Tax (GST)</span>
+                  <strong id="tax">&#8377;0.00</strong>
+                </div>
+                <div class="summary-line total">
+                  <span>Total Payable</span>
+                  <strong id="summaryTotal">&#8377;0.00</strong>
+                </div>
+              </div>
+
+              <p class="helper-text">Tax applies automatically when product tax rates are configured in MongoDB.</p>
+              <button type="button" class="btn btn-primary btn-block" id="checkout">Continue to Payment</button>
+            </article>
+
+            <!-- Payment Card -->
+            <article class="card" id="payment">
+              <div class="card-head compact">
+                <div>
+                  <h2>Payment</h2>
+                  <p class="muted">Select preferred settlement channel</p>
+                </div>
+                <span class="pill warn">Sandbox</span>
+              </div>
+
+              <div class="payment-methods" role="radiogroup" aria-label="Payment method">
+                <button type="button" class="pay-method active" data-method="UPI">
+                  <span class="pay-name">UPI</span>
+                  <span class="pay-sub">QR / VPA</span>
+                </button>
+                <button type="button" class="pay-method" data-method="Card">
+                  <span class="pay-name">Card</span>
+                  <span class="pay-sub">Debit / Credit</span>
+                </button>
+                <button type="button" class="pay-method" data-method="Net Banking">
+                  <span class="pay-name">Net Banking</span>
+                  <span class="pay-sub">Bank Portal</span>
+                </button>
+                <button type="button" class="pay-method" data-method="Cash Counter">
+                  <span class="pay-name">Counter</span>
+                  <span class="pay-sub">Pay at Exit</span>
+                </button>
+              </div>
+
+              <div class="upi-qr-box" id="upiQrBox">
+                <div class="upi-qr-head">
+                  <div>
+                    <span class="upi-qr-label">SCAN TO PAY VIA UPI</span>
+                    <strong class="upi-qr-amount" id="upiPayableAmount">&#8377;0.00</strong>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" id="openUpiModalBtn">Enlarge QR</button>
+                </div>
+                <div class="upi-qr-frame">
+                  <img
+                    src="WhatsApp%20Image%202026-12-25%20at%2011.48.57%20PM.jpeg"
+                    alt="UPI Payment QR Code"
+                    class="upi-qr-img"
+                  >
+                </div>
+                <p class="upi-qr-caption">Scan with GPay, PhonePe, Paytm, or any UPI app</p>
+                <button type="button" class="btn btn-primary btn-block" id="upiInlinePaidBtn">
+                  Payment Done &mdash; Open Camera Check
+                </button>
+              </div>
+
+              <p class="helper-text">
+                Connect and verify a payment provider server-side before accepting real transactions.
+              </p>
+              <div id="paymentMsg" class="notice info">No payment initiated.</div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: Product Price Menu -->
+      <section id="view-catalog" class="view-section">
+        <article class="card menu-card">
+          <div class="card-head">
+            <div>
+              <h2>Product Price Menu</h2>
+              <p class="muted">Store items and prices organized by category.</p>
+            </div>
+            <div class="card-head-tools">
+              <span class="pill" id="catalogCountPill">0 items</span>
+              <button type="button" class="btn btn-outline btn-sm" id="seedCatalogBtn">Load Sample Menu</button>
+              <button type="button" class="btn btn-primary btn-sm" id="openProductModalBtn">+ Add Item</button>
+            </div>
+          </div>
+
+          <div class="catalog-toolbar">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="catalogSearch" type="text" placeholder="Search menu by product name or category&hellip;" aria-label="Search product menu">
+            </div>
+            <div class="category-pills" id="categoryPills"></div>
+          </div>
+
+          <div class="menu-board" id="catalogGrid">
+            <div class="empty-state">Loading product menu&hellip;</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- View 3: ESP32 & API Reference -->
+      <section id="view-hardware" class="view-section">
+        <div class="hardware-grid">
+          <article class="card">
+            <div class="card-head compact">
+              <div>
+                <h2>ESP32 Scanner Integration</h2>
+                <p class="muted">Send barcode scans from your trolley microcontroller over local Wi-Fi</p>
+              </div>
+              <span class="pill">REST API</span>
+            </div>
+
+            <div class="spec-list">
+              <div class="spec-item">
+                <span class="spec-key">Scan Endpoint</span>
+                <code class="spec-val">POST /api/scan</code>
+              </div>
+              <div class="spec-item">
+                <span class="spec-key">Live Stream</span>
+                <code class="spec-val" id="hardwareSseStatus">GET /api/events</code>
+              </div>
+              <div class="spec-item">
+                <span class="spec-key">Active Cart ID</span>
+                <code class="spec-val" id="hardwareCartId">CART-001</code>
+              </div>
+              <div class="spec-item">
+                <span class="spec-key">Database Status</span>
+                <code class="spec-val" id="hardwareDbStatus">Checking&hellip;</code>
+              </div>
+            </div>
+
+            <div class="snippet-header">
+              <label class="field-label">Integration Snippet</label>
+              <div class="snippet-tabs" role="tablist">
+                <button type="button" class="snippet-tab active" data-snippet="json">JSON</button>
+                <button type="button" class="snippet-tab" data-snippet="curl">cURL</button>
+                <button type="button" class="snippet-tab" data-snippet="esp32">ESP32 C++</button>
+              </div>
+            </div>
+            <div class="code-box">
+              <pre id="samplePayload">{"barcode": "890100000001"}</pre>
+              <button type="button" class="btn btn-outline btn-sm" id="copyPayloadBtn">Copy</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head compact">
+              <div>
+                <h2>Verified Removal Workflow</h2>
+                <p class="muted">Anti-shrinkage two-step verification flow for trolley items</p>
+              </div>
+            </div>
+            <ol class="workflow-steps">
+              <li>
+                <strong>Initiate removal</strong>
+                <span>Click <em>Remove</em> next to any item in the Live Cart table. The backend locks the cart in a pending removal state.</span>
+              </li>
+              <li>
+                <strong>Confirm via physical scan</strong>
+                <span>Scan the exact same item barcode on the ESP32 scanner (or dashboard input). Mismatched barcodes are rejected with HTTP 409.</span>
+              </li>
+              <li>
+                <strong>Automatic reconciliation</strong>
+                <span>Once verified, the quantity decrements by 1 (or the row is removed) and totals recalculate immediately via SSE.</span>
+              </li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>SmartCart Trolley System</span>
+        <span>&middot;</span>
+        <span>ESP32 &middot; Node.js &middot; MongoDB</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Add / Edit Product Modal -->
+  <div class="modal-backdrop" id="productModal" hidden aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="productModalTitle">Add Store Product</h3>
+          <p class="muted">Save or update a product SKU in MongoDB.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="productModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="productForm" class="modal-body">
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="prodBarcode">Barcode *</label>
+            <input id="prodBarcode" type="text" required placeholder="e.g. 890100000007">
+          </div>
+          <div>
+            <label class="field-label" for="prodCategory">Category</label>
+            <input id="prodCategory" type="text" placeholder="e.g. Beverages" value="General">
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="prodName">Product Name *</label>
+          <input id="prodName" type="text" required placeholder="e.g. Green Tea Pack">
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="prodPrice">Unit Price (INR) *</label>
+            <input id="prodPrice" type="number" min="0" step="0.01" required placeholder="120.00">
+          </div>
+          <div>
+            <label class="field-label" for="prodTax">GST / Tax Rate (%)</label>
+            <input id="prodTax" type="number" min="0" max="100" step="0.1" value="0">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close-modal="productModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Digital Receipt Modal -->
+  <div class="modal-backdrop" id="receiptModal" hidden aria-hidden="true">
+    <div class="modal-dialog modal-receipt" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+      <div class="modal-head no-print">
+        <div>
+          <h3 id="receiptModalTitle">Digital Checkout Receipt</h3>
+          <p class="muted">Itemized session summary ready for print or export.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="receiptModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="receiptBody">
+        <div class="receipt-paper">
+          <div class="receipt-brand">
+            <strong>SMARTCART RETAIL</strong>
+            <span>Automated Trolley Checkout</span>
+          </div>
+          <div class="receipt-meta">
+            <div><span>Trolley ID:</span> <strong id="receiptCartId">CART-001</strong></div>
+            <div><span>Timestamp:</span> <span id="receiptTime">&mdash;</span></div>
+            <div><span>Channel:</span> <span id="receiptChannel">UPI</span></div>
+          </div>
+          <div class="receipt-divider"></div>
+          <div id="receiptItems" class="receipt-items"></div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-totals">
+            <div><span>Subtotal</span><span id="receiptSubtotal">&#8377;0.00</span></div>
+            <div><span>Tax (GST)</span><span id="receiptTax">&#8377;0.00</span></div>
+            <div class="receipt-grand"><span>Total Payable</span><strong id="receiptTotal">&#8377;0.00</strong></div>
+          </div>
+          <div class="receipt-footer-note">Payment status: Pending backend gateway verification</div>
+        </div>
+      </div>
+      <div class="modal-foot no-print">
+        <button type="button" class="btn btn-ghost" data-close-modal="receiptModal">Close</button>
+        <button type="button" class="btn btn-outline" id="receiptCsvBtn">Export CSV</button>
+        <button type="button" class="btn btn-primary" id="printReceiptBtn">Print Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPI QR Payment Modal -->
+  <div class="modal-backdrop" id="upiModal" hidden aria-hidden="true">
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="upiModalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="upiModalTitle">UPI QR Payment</h3>
+          <p class="muted">Scan with any UPI app to complete checkout.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="upiModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body upi-modal-body">
+        <div class="upi-modal-summary">
+          <span>Payable Amount</span>
+          <strong id="upiModalAmount">&#8377;0.00</strong>
+        </div>
+        <div class="upi-qr-frame large">
+          <img
+            src="WhatsApp%20Image%202026-12-25%20at%2011.48.57%20PM.jpeg"
+            alt="UPI Payment QR Code"
+            class="upi-qr-img"
+          >
+        </div>
+        <p class="helper-text" style="text-align:center;">
+          Trolley: <strong id="upiModalCartId">CART-001</strong> &middot; Server-side verification required for automated confirmation.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="upiModal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="upiPaidBtn">Payment Done &mdash; Open Camera</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop" id="confirmModal" hidden aria-hidden="true">
+    <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button type="button" class="modal-close" data-close-modal="confirmModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-text">Are you sure you want to continue?</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
